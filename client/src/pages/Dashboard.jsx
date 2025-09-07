@@ -46,7 +46,10 @@ const fetchData = async (endpoint, setter) => {
     const { data } = await api.get(`/${endpoint}`);
     setter(data);
   } catch (err) {
-    console.error(`❌ Error fetching ${endpoint}:`, err.response?.data || err.message);
+    // Handle API errors silently in production
+    if (process.env.NODE_ENV === 'development') {
+      console.error(`❌ Error fetching ${endpoint}:`, err.response?.data || err.message);
+    }
   }
 };
 

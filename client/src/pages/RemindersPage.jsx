@@ -14,7 +14,7 @@ const Reminders = () => {
   const fetchReminders = async () => {
     try {
       setLoading(true);
-      const res = await fetch("http://localhost:5001/api/reminders", {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5001'}/api/reminders`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -36,7 +36,7 @@ const Reminders = () => {
   const addReminder = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch("http://localhost:5001/api/reminders", {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5001'}/api/reminders`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

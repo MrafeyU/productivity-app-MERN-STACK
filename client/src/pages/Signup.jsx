@@ -16,7 +16,7 @@ export default function Signup() {
 
   return (
     <div className="min-h-screen grid place-items-center bg-bg">
-      <form onSubmit={submit} className="bg-white p-8 rounded-xl2 shadow-soft w-[380px] space-y-4">
+      <form onSubmit={submit} className="bg-white p-8 rounded-2xl shadow-soft w-[380px] space-y-4">
         <h1 className="text-xl font-semibold text-center">Signup</h1>
         <input className="w-full bg-bg rounded-lg px-3 py-2" placeholder="Name" value={form.name} onChange={e=>setForm({...form,name:e.target.value})} />
         <input className="w-full bg-bg rounded-lg px-3 py-2" placeholder="Email" value={form.email} onChange={e=>setForm({...form,email:e.target.value})} />

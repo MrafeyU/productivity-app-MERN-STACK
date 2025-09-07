@@ -14,7 +14,7 @@ export default function Meetings({ items, refreshMeetings }) {
   const addMeeting = async (e) => {
     e.preventDefault();
     try {
-      const res = await fetch("http://localhost:5001/api/meetings", {
+      const res = await fetch(`${import.meta.env.VITE_API_URL || 'http://localhost:5001'}/api/meetings`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

@@ -1,3 +1,17 @@
+/**
+ * Main App Component
+ * Productivity App - MERN Stack Frontend
+ * 
+ * Features:
+ * - Dark/Light mode toggle
+ * - Responsive sidebar navigation
+ * - Protected routes
+ * - Task management
+ * - Goal tracking
+ * - Calendar integration
+ * - Messaging system
+ */
+
 import { useState, useEffect } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import Sidebar from "./components/Sidebar.jsx";
@@ -8,10 +22,11 @@ import CalendarPage from "./pages/CalendarPage.jsx";
 import Messages from "./pages/Messages.jsx";
 import Profile from "./pages/Profile.jsx";
 import Reminders from "./pages/RemindersPage.jsx";
+
 export default function App() {
   const [darkMode, setDarkMode] = useState(false);
 
-  // Whenever darkMode changes, update <html> class
+  // Toggle dark mode and update HTML class
   useEffect(() => {
     if (darkMode) {
       document.documentElement.classList.add("dark");

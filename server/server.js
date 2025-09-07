@@ -1,4 +1,17 @@
 
+/**
+ * Productivity App Server
+ * MERN Stack Backend API
+ * 
+ * Features:
+ * - User authentication (register/login)
+ * - Task management
+ * - Goal tracking
+ * - Reminders
+ * - Meetings
+ * - Messaging system
+ */
+
 import express from "express";
 import mongoose from "mongoose";
 import dotenv from "dotenv";
@@ -6,6 +19,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import cors from "cors";
 
+// Import database models
 import User from "./models/User.js";
 import Task from "./models/Task.js";
 import Goal from "./models/Goal.js";
@@ -13,57 +27,100 @@ import Reminder from "./models/Reminder.js";
 import Meeting from "./models/Meeting.js";
 import Message from "./models/Message.js";
 
-
-
+// Load environment variables
 dotenv.config();
+
+// Initialize Express app
 const app = express();
+
+// CORS configuration for frontend communication
 app.use(cors({
-  origin: "http://localhost:5173",   // frontend URL
-  credentials: true                  // allow cookies/authorization headers
+  origin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
+  credentials: true
 }));
+
+// Parse JSON requests
 app.use(express.json());
 
-// MongoDB
+// MongoDB Connection
 mongoose.connect(process.env.MONGO_URI)
   .then(() => console.log("✅ MongoDB connected"))
-  .catch(err => console.error("❌ Mongo error:", err));
+  .catch(err => console.error("❌ MongoDB connection error:", err));
 
-// Auth middleware
+// Authentication Middleware
+// Verifies JWT token and adds userId to request object
 const auth = (req, res, next) => {
   try {
     const token = req.headers.authorization?.split(" ")[1];
-    if (!token) return res.status(401).json({ message: "No token" });
+    if (!token) return res.status(401).json({ message: "No token provided" });
+    
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     req.userId = decoded.id;
     next();
   } catch (err) {
-    res.status(401).json({ message: "Invalid token" });
+    res.status(401).json({ message: "Invalid or expired token" });
   }
 };
-// Auth routes
+
+// ==================== ROUTES ====================
+
+// ==================== AUTHENTICATION ROUTES ====================
 app.post("/api/register", async (req, res) => {
   try {
     const { name, email, password } = req.body;
+    
+    // Input validation
+    if (!name || !email || !password) {
+      return res.status(400).json({ message: "All fields are required" });
+    }
+    
+    if (password.length < 6) {
+      return res.status(400).json({ message: "Password must be at least 6 characters" });
+    }
+    
+    // Check if user already exists
+    const existingUser = await User.findOne({ email });
+    if (existingUser) {
+      return res.status(400).json({ message: "User already exists" });
+    }
+    
     const hashed = await bcrypt.hash(password, 10);
     const user = await User.create({ name, email, password: hashed });
-    res.json(user);
-  } catch (err) { res.status(400).json({ message: err.message }); }
+    
+    // Don't send password in response
+    const { password: _, ...userWithoutPassword } = user.toObject();
+    res.status(201).json(userWithoutPassword);
+  } catch (err) { 
+    res.status(400).json({ message: err.message }); 
+  }
 });
 
 app.post("/api/login", async (req, res) => {
   try {
     const { email, password } = req.body;
+    
+    // Input validation
+    if (!email || !password) {
+      return res.status(400).json({ message: "Email and password are required" });
+    }
+    
     const user = await User.findOne({ email });
-    if (!user) return res.status(404).json({ message: "User not found" });
+    if (!user) return res.status(401).json({ message: "Invalid credentials" });
 
     const match = await bcrypt.compare(password, user.password);
-    if (!match) return res.status(401).json({ message: "Wrong password" });
+    if (!match) return res.status(401).json({ message: "Invalid credentials" });
 
     const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: "1d" });
-    res.json({ ok: true, token, user });
-  } catch (err) { res.status(500).json({ message: err.message }); }
+    
+    // Don't send password in response
+    const { password: _, ...userWithoutPassword } = user.toObject();
+    res.json({ ok: true, token, user: userWithoutPassword });
+  } catch (err) { 
+    res.status(500).json({ message: "Internal server error" }); 
+  }
 });
-// ================= User Profile =================
+
+// ==================== USER PROFILE ROUTES ====================
 app.get("/api/users/me", auth, async (req, res) => {
   try {
     const user = await User.findById(req.userId).select("-password");
@@ -106,26 +163,68 @@ app.post("/api/users/change-password", auth, async (req, res) => {
   }
 });
 
-
-// ================= Tasks =================
+// ==================== TASK MANAGEMENT ROUTES ====================
 app.get("/api/tasks", auth, async (req, res) => {
   res.json(await Task.find({ userId: req.userId }));
 });
 
 app.post("/api/tasks", auth, async (req, res) => {
-  res.json(await Task.create({ ...req.body, userId: req.userId }));
+  try {
+    const { title, description, status, priority, dueDate } = req.body;
+    
+    // Input validation
+    if (!title) {
+      return res.status(400).json({ message: "Task title is required" });
+    }
+    
+    const task = await Task.create({ 
+      title, 
+      description, 
+      status: status || 'pending', 
+      priority: priority || 'medium',
+      dueDate,
+      userId: req.userId 
+    });
+    
+    res.status(201).json(task);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
 });
 
 app.put("/api/tasks/:id", auth, async (req, res) => {
-  res.json(await Task.findByIdAndUpdate(req.params.id, req.body, { new: true }));
+  try {
+    const task = await Task.findOneAndUpdate(
+      { _id: req.params.id, userId: req.userId }, 
+      req.body, 
+      { new: true }
+    );
+    
+    if (!task) {
+      return res.status(404).json({ message: "Task not found" });
+    }
+    
+    res.json(task);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
 });
 
 app.delete("/api/tasks/:id", auth, async (req, res) => {
-  await Task.findByIdAndDelete(req.params.id);
-  res.json({ ok: true });
+  try {
+    const task = await Task.findOneAndDelete({ _id: req.params.id, userId: req.userId });
+    
+    if (!task) {
+      return res.status(404).json({ message: "Task not found" });
+    }
+    
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
 });
 
-// ================= Goals =================
+// ==================== GOAL MANAGEMENT ROUTES ====================
 app.get("/api/goals", auth, async (req, res) => {
   res.json(await Goal.find({ userId: req.userId }));
 });
@@ -134,7 +233,7 @@ app.post("/api/goals", auth, async (req, res) => {
   res.json(await Goal.create({ ...req.body, userId: req.userId }));
 });
 
-// ================= Reminders =================
+// ==================== REMINDER MANAGEMENT ROUTES ====================
 app.get("/api/reminders", auth, async (req, res) => {
   try {
     const reminders = await Reminder.find({ userId: req.userId }).sort({ date: 1 });
@@ -155,7 +254,8 @@ app.post("/api/reminders", auth, async (req, res) => {
     res.status(500).json({ error: "Failed to add reminder" });
   }
 });
-// ================= Meetings =================
+
+// ==================== MEETING MANAGEMENT ROUTES ====================
 app.get("/api/meetings", auth, async (req, res) => {
   res.json(await Meeting.find({ userId: req.userId }));
 });
@@ -164,7 +264,7 @@ app.post("/api/meetings", auth, async (req, res) => {
   res.json(await Meeting.create({ ...req.body, userId: req.userId }));
 });
 
-// ================= Dashboard Stats =================
+// ==================== DASHBOARD STATISTICS ROUTES ====================
 app.get("/api/dashboard/stats", auth, async (req, res) => {
   const tasks = await Task.find({ userId: req.userId });
   const stats = {
@@ -176,7 +276,7 @@ app.get("/api/dashboard/stats", auth, async (req, res) => {
   res.json(stats);
 });
 
-// ================= Messaging =================
+// ==================== MESSAGING SYSTEM ROUTES ====================
 
 // Get all users (except self)
 app.get("/api/users", auth, async (req,res) => {
@@ -205,7 +305,6 @@ app.post("/api/messages", auth, async (req,res) => {
   res.json(msg);
 });
 
-
-// Start server
+// ==================== SERVER STARTUP ====================
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`🚀 Server running on ${PORT}`));
