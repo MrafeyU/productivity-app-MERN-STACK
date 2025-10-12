@@ -7,6 +7,7 @@ import {
   Calendar,
   Bell,
   MessageSquare,
+  Bot,
   Settings,
   LogOut,
 } from "lucide-react";
@@ -17,6 +18,7 @@ const items = [
   { to: "/calendar", label: "Calendar", icon: <Calendar className="w-5 h-5" /> },
   { to: "/reminders", label: "Reminders", icon: <Bell className="w-5 h-5" /> },
   { to: "/messages", label: "Messages", icon: <MessageSquare className="w-5 h-5" /> },
+  { to: "/chat", label: "AI Assistant", icon: <Bot className="w-5 h-5" /> },
   { to: "/settings", label: "Settings", icon: <Settings className="w-5 h-5" /> },
 ];
 

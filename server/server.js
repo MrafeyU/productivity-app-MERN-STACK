@@ -27,6 +27,9 @@ import Reminder from "./models/Reminder.js";
 import Meeting from "./models/Meeting.js";
 import Message from "./models/Message.js";
 
+// Import routes
+import chatRoutes from "./routes/chatRoutes.js";
+
 // Load environment variables
 dotenv.config();
 
@@ -304,6 +307,9 @@ app.post("/api/messages", auth, async (req,res) => {
   });
   res.json(msg);
 });
+
+// ==================== AI CHAT ROUTES ====================
+app.use("/api/chat", chatRoutes);
 
 // ==================== SERVER STARTUP ====================
 const PORT = process.env.PORT || 5000;

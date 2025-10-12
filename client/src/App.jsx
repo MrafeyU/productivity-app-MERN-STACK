@@ -16,12 +16,14 @@ import { useState, useEffect } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import Sidebar from "./components/Sidebar.jsx";
 import Topbar from "./components/Topbar.jsx";
+import ChatButton from "./components/ChatButton.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
 import Tasks from "./pages/Tasks.jsx";
 import CalendarPage from "./pages/CalendarPage.jsx";
 import Messages from "./pages/Messages.jsx";
 import Profile from "./pages/Profile.jsx";
 import Reminders from "./pages/RemindersPage.jsx";
+import ChatPage from "./pages/ChatPage.jsx";
 
 export default function App() {
   const [darkMode, setDarkMode] = useState(false);
@@ -48,10 +50,14 @@ export default function App() {
             <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/reminders" element={<Reminders />} />
             <Route path="/messages" element={<Messages />} />
+            <Route path="/chat" element={<ChatPage />} />
             <Route path="/settings" element={<Profile />} />
           </Routes>
         </div>
       </div>
+      
+      {/* AI Chat Bot */}
+      <ChatButton />
     </div>
   );
 }
